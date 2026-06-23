@@ -1,0 +1,225 @@
+% General Mission Analysis Tool(GMAT) Script
+% Low Earth observation satellite orbit simulation.
+%
+% Orbit:
+%   Perigee altitude  = 300 km
+%   Apogee altitude   = 500 km
+%   Inclination       = 89 deg
+%   RAAN              = 99.6348 deg
+%   Argument periapsis= 267.7077 deg
+%   True anomaly      = 90 deg
+%
+% Satellite deployed envelope:
+%   1.2 m x 4.0 m x 1.5 m
+%
+% Assumptions used by this orbit script:
+%   Dry mass          = 200 kg
+%   Drag area         = 4.8 m^2
+%   SRP area          = 4.8 m^2
+%   Cd                = 2.2
+%   Cr                = 1.8
+%
+% Notes:
+%   1. GMAT does not use full box dimensions directly for orbit propagation.
+%      The size is represented through DragArea and SRPArea.
+%   2. The epoch is a design placeholder. Change it if a required UTC epoch is
+%      provided by the assignment.
+%   3. The EarthFixed coordinate system is used to report ECEF-like positions.
+
+%----------------------------------------
+%---------- Spacecraft
+%----------------------------------------
+
+Create Spacecraft MOSat;
+MOSat.DateFormat = UTCGregorian;
+MOSat.Epoch = '15 Jun 2026 00:00:00.000';
+MOSat.CoordinateSystem = EarthMJ2000Eq;
+MOSat.DisplayStateType = Keplerian;
+MOSat.SMA = 6778.136299999999;
+MOSat.ECC = 0.0147533179585075;
+MOSat.INC = 89;
+MOSat.RAAN = 99.6348;
+MOSat.AOP = 267.7077000000008;
+MOSat.TA = 89.99999999999925;
+MOSat.DryMass = 200;
+MOSat.Cd = 2.2;
+MOSat.Cr = 1.8;
+MOSat.DragArea = 4.8;
+MOSat.SRPArea = 4.8;
+MOSat.SPADDragScaleFactor = 1;
+MOSat.SPADSRPScaleFactor = 1;
+MOSat.AtmosDensityScaleFactor = 1;
+MOSat.ExtendedMassPropertiesModel = 'None';
+MOSat.NAIFId = -10000001;
+MOSat.NAIFIdReferenceFrame = -9000001;
+MOSat.OrbitColor = Red;
+MOSat.TargetColor = Teal;
+MOSat.OrbitErrorCovariance = [ 1e+70 0 0 0 0 0 ; 0 1e+70 0 0 0 0 ; 0 0 1e+70 0 0 0 ; 0 0 0 1e+70 0 0 ; 0 0 0 0 1e+70 0 ; 0 0 0 0 0 1e+70 ];
+MOSat.CdSigma = 1e+70;
+MOSat.CrSigma = 1e+70;
+MOSat.Id = 'SatId';
+MOSat.Attitude = CoordinateSystemFixed;
+MOSat.SPADSRPInterpolationMethod = Bilinear;
+MOSat.SPADSRPScaleFactorSigma = 1e+70;
+MOSat.SPADDragInterpolationMethod = Bilinear;
+MOSat.SPADDragScaleFactorSigma = 1e+70;
+MOSat.AtmosDensityScaleFactorSigma = 1e+70;
+MOSat.ModelFile = 'aura.3ds';
+MOSat.ModelOffsetX = 0;
+MOSat.ModelOffsetY = 0;
+MOSat.ModelOffsetZ = 0;
+MOSat.ModelRotationX = 0;
+MOSat.ModelRotationY = 0;
+MOSat.ModelRotationZ = 0;
+MOSat.ModelScale = 0.33;
+MOSat.AttitudeDisplayStateType = 'Quaternion';
+MOSat.AttitudeRateDisplayStateType = 'AngularVelocity';
+MOSat.AttitudeCoordinateSystem = EarthMJ2000Eq;
+MOSat.EulerAngleSequence = '321';
+
+
+
+%----------------------------------------
+%---------- Force Model
+%----------------------------------------
+
+Create ForceModel LEO_ForceModel;
+LEO_ForceModel.CentralBody = Earth;
+LEO_ForceModel.PrimaryBodies = {Earth};
+LEO_ForceModel.PointMasses = {Luna, Sun};
+LEO_ForceModel.SRP = On;
+LEO_ForceModel.RelativisticCorrection = Off;
+LEO_ForceModel.ErrorControl = RSSStep;
+LEO_ForceModel.GravityField.Earth.Degree = 8;
+LEO_ForceModel.GravityField.Earth.Order = 8;
+LEO_ForceModel.GravityField.Earth.StmLimit = 100;
+LEO_ForceModel.GravityField.Earth.PotentialFile = 'JGM2.cof';
+LEO_ForceModel.GravityField.Earth.TideModel = 'None';
+LEO_ForceModel.SRP.Flux = 1367;
+LEO_ForceModel.SRP.SRPModel = Spherical;
+LEO_ForceModel.SRP.Nominal_Sun = 149597870.691;
+LEO_ForceModel.Drag.AtmosphereModel = JacchiaRoberts;
+LEO_ForceModel.Drag.HistoricWeatherSource = 'ConstantFluxAndGeoMag';
+LEO_ForceModel.Drag.PredictedWeatherSource = 'ConstantFluxAndGeoMag';
+LEO_ForceModel.Drag.CSSISpaceWeatherFile = 'SpaceWeather-All-v1.2.txt';
+LEO_ForceModel.Drag.SchattenFile = 'SchattenPredict.txt';
+LEO_ForceModel.Drag.F107 = 150;
+LEO_ForceModel.Drag.F107A = 150;
+LEO_ForceModel.Drag.MagneticIndex = 3;
+LEO_ForceModel.Drag.SchattenErrorModel = 'Nominal';
+LEO_ForceModel.Drag.SchattenTimingModel = 'NominalCycle';
+LEO_ForceModel.Drag.DragModel = 'Spherical';
+
+%----------------------------------------
+%---------- Propagator
+%----------------------------------------
+
+Create Propagator LEO_Propagator;
+LEO_Propagator.FM = LEO_ForceModel;
+LEO_Propagator.Type = RungeKutta89;
+LEO_Propagator.InitialStepSize = 1;
+LEO_Propagator.Accuracy = 1e-12;
+LEO_Propagator.MinStep = 0.001;
+LEO_Propagator.MaxStep = 1;
+LEO_Propagator.MaxStepAttempts = 50;
+LEO_Propagator.StopIfAccuracyIsViolated = true;
+
+%----------------------------------------
+%---------- Coordinate Systems
+%----------------------------------------
+
+Create CoordinateSystem SatFix;
+SatFix.Origin = MOSat;
+SatFix.Axes = BodyFixed;
+
+%----------------------------------------
+%---------- Subscribers
+%----------------------------------------
+
+Create OrbitView Orbit_View;
+Orbit_View.SolverIterations = Current;
+Orbit_View.UpperLeft = [ 0.1905882352941176 0.3027744270205066 ];
+Orbit_View.Size = [ 0.55 0.5500603136308806 ];
+Orbit_View.RelativeZOrder = 63;
+Orbit_View.Maximized = false;
+Orbit_View.Add = {MOSat, Earth};
+Orbit_View.CoordinateSystem = EarthMJ2000Eq;
+Orbit_View.DrawObject = [ true true ];
+Orbit_View.DataCollectFrequency = 1;
+Orbit_View.UpdatePlotFrequency = 50;
+Orbit_View.NumPointsToRedraw = 0;
+Orbit_View.ShowPlot = true;
+Orbit_View.MaxPlotPoints = 20000;
+Orbit_View.ShowLabels = true;
+Orbit_View.ViewPointReference = Earth;
+Orbit_View.ViewPointVector = [ 20000 0 20000 ];
+Orbit_View.ViewDirection = Earth;
+Orbit_View.ViewScaleFactor = 3;
+Orbit_View.ViewUpCoordinateSystem = EarthMJ2000Eq;
+Orbit_View.ViewUpAxis = Z;
+Orbit_View.EclipticPlane = Off;
+Orbit_View.XYPlane = On;
+Orbit_View.WireFrame = Off;
+Orbit_View.Axes = On;
+Orbit_View.Grid = Off;
+Orbit_View.SunLine = On;
+Orbit_View.UseInitialView = On;
+Orbit_View.StarCount = 7000;
+Orbit_View.EnableStars = On;
+Orbit_View.EnableConstellations = On;
+
+Create GroundTrackPlot GroundTrackPlot1;
+GroundTrackPlot1.SolverIterations = Current;
+GroundTrackPlot1.UpperLeft = [ 0.002352941176470588 0 ];
+GroundTrackPlot1.Size = [ 0.5 0.4499396863691194 ];
+GroundTrackPlot1.RelativeZOrder = 59;
+GroundTrackPlot1.Maximized = false;
+GroundTrackPlot1.Add = {MOSat};
+GroundTrackPlot1.DataCollectFrequency = 1;
+GroundTrackPlot1.UpdatePlotFrequency = 50;
+GroundTrackPlot1.NumPointsToRedraw = 0;
+GroundTrackPlot1.ShowPlot = true;
+GroundTrackPlot1.MaxPlotPoints = 20000;
+GroundTrackPlot1.CentralBody = Earth;
+GroundTrackPlot1.TextureMap = 'ModifiedBlueMarble.jpg';
+
+%----------------------------------------
+%---------- User Objects
+%----------------------------------------
+
+Create OpenFramesView CoordinateSystemView1;
+CoordinateSystemView1.ViewFrame = CoordinateSystem;
+CoordinateSystemView1.ViewTrajectory = Off;
+CoordinateSystemView1.InertialFrame = Off;
+CoordinateSystemView1.SetDefaultLocation = Off;
+CoordinateSystemView1.SetCurrentLocation = On;
+CoordinateSystemView1.CurrentEye = [ 3018.12353086974 5762.407012480128 3153.367369952808 ];
+CoordinateSystemView1.CurrentCenter = [ 1.818989403545856e-12 9.094947017729282e-13 -9.094947017729282e-13 ];
+CoordinateSystemView1.CurrentUp = [ -0.8457411642559768 0.1653388298096619 0.5073312078318426 ];
+CoordinateSystemView1.FOVy = 45;
+
+Create OpenFramesView EarthView1;
+EarthView1.ViewFrame = Earth;
+EarthView1.ViewTrajectory = Off;
+EarthView1.InertialFrame = Off;
+EarthView1.SetDefaultLocation = Off;
+EarthView1.SetCurrentLocation = Off;
+EarthView1.FOVy = 45;
+
+Create OpenFramesView MOSatView1;
+MOSatView1.ViewFrame = MOSat;
+MOSatView1.ViewTrajectory = Off;
+MOSatView1.InertialFrame = Off;
+MOSatView1.SetDefaultLocation = Off;
+MOSatView1.SetCurrentLocation = Off;
+MOSatView1.FOVy = 45;
+
+%----------------------------------------
+%---------- Mission Sequence
+%----------------------------------------
+
+BeginMissionSequence;
+
+% Propagate for one day. MaxStep = 1 s is used so the report file can be
+% sampled at one-second-level propagation output.
+Propagate LEO_Propagator(MOSat) {MOSat.ElapsedSecs = 36000};
