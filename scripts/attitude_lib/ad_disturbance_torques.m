@@ -4,6 +4,8 @@ function [T_gg_b, T_srp_eq_b, T_aero_b, T_mag_b, aero_chi, rho_atm, B_b] = ad_di
 % Switches, total torque summation, and torque norms are handled by Simulink blocks.
 
 cfg = ad_config();
+
+% 当前姿态 q_i<-b 先转成 C_b<-i，所有环境矢量统一转到本体系计算力矩。
 C_i_b = ad_quat_to_dcm(q_true);
 C_b_i = C_i_b.';
 
@@ -13,7 +15,7 @@ r = norm(r_i);
 rhat_i = r_i / r;
 rhat_b = C_b_i * rhat_i;
 
-% Keep individual sources separate for plotting and switch validation.
+% 四类扰动源分开输出，便于单独开关、绘图和统计。
 T_gg_b = gravity_gradient_torque(cfg, r, rhat_b);
 T_srp_eq_b = solar_pressure_equivalent_torque(cfg, C_b_i * sun_i(:));
 [T_aero_b, aero_chi, rho_atm] = aero_drag_torque(cfg, r_i, v_i, C_b_i);
@@ -24,6 +26,7 @@ function T = gravity_gradient_torque(cfg, r, rhat_b)
 %GRAVITY_GRADIENT_TORQUE Gravity-gradient torque: 3*mu/r^3*rhat x I*rhat.
 % rhat_b must be the radial direction expressed in body frame.
 
+% 重力梯度力矩只依赖地心方向在本体系的分量和惯量矩阵。
 I = cfg.bodyInertia;
 T = 3 * cfg.mu / r^3 * cross(rhat_b, I * rhat_b);
 end
@@ -32,6 +35,7 @@ function T = solar_pressure_equivalent_torque(cfg, sun_b)
 %SOLAR_PRESSURE_EQUIVALENT_TORQUE Solar pressure torque by equivalent bias model.
 % This follows the PPT/report model and does not perform per-surface illumination.
 
+% 输入 sun_b 已经是太阳方向在本体系中的单位矢量。
 d = cfg.disturbance;
 sun_b = sun_b(:) / norm(sun_b);
 
@@ -70,6 +74,8 @@ function [T, chi, rho] = aero_drag_torque(cfg, r_i, v_i, C_b_i)
 
 d = cfg.disturbance;
 h = norm(r_i) - cfg.earthRadius;
+
+% 当前高度 h 通过密度表做对数线性插值，避免高空密度被线性插值放大。
 rho = density_log_interp(d.densityAltitude, d.densityValue, h);
 
 % Relative velocity to the rotating atmosphere, then transform to body frame.
@@ -106,25 +112,30 @@ end
 
 function [normals, areas, centers] = aero_surfaces(cfg)
 %AERO_SURFACES Equivalent aerodynamic surfaces in body frame.
-% Surfaces 1-6 are bus faces; surfaces 7-10 are simplified solar-array faces.
+% Surfaces 1-6 are bus faces; remaining surfaces come from configurable panels.
 
 Lx = cfg.bodySize(1);
 Ly = cfg.bodySize(2);
 Lz = cfg.bodySize(3);
 
-normals = [ 1 -1  0  0  0  0  0  0  0  0;
-            0  0  1 -1  0  0  1 -1  1 -1;
-            0  0  0  0  1 -1  0  0  0  0];
-areas = [Ly*Lz, Ly*Lz, Lx*Lz, Lx*Lz, Lx*Ly, Lx*Ly, 3, 3, 3, 3];
-centers = [ Lx/2 -Lx/2 0 0 0 0 0 0 0 0;
-            0 0 Ly/2 -Ly/2 0 0 0 0 0 0;
-            0 0 0 0 Lz/2 -Lz/2 -1.45 -1.45 1.50 1.50];
+busNormals = [ 1 -1  0  0  0  0;
+               0  0  1 -1  0  0;
+               0  0  0  0  1 -1];
+busAreas = [Ly*Lz, Ly*Lz, Lx*Lz, Lx*Lz, Lx*Ly, Lx*Ly];
+busCenters = [ Lx/2 -Lx/2 0 0 0 0;
+               0 0 Ly/2 -Ly/2 0 0;
+               0 0 0 0 Lz/2 -Lz/2];
+
+normals = [busNormals, cfg.disturbance.aeroPanelNormalsB];
+areas = [busAreas, cfg.disturbance.aeroPanelAreas];
+centers = [busCenters, cfg.disturbance.aeroPanelCentersB_m];
 end
 
 function [T, B_b] = magnetic_torque(cfg, r, rhat_i, C_b_i)
 %MAGNETIC_TORQUE Residual magnetic torque using centered dipole field.
 % Magnetic field is computed in inertial frame, transformed to body frame, then m_b x B_b.
 
+% 先用地心偶极子模型得到 B_i，再转换到本体系计算残余磁矩力矩。
 d = cfg.disturbance;
 mhat = d.magneticDipoleAxisI(:) / norm(d.magneticDipoleAxisI);
 B_i = d.magneticEquatorField * (cfg.earthRadius / r)^3 * ...

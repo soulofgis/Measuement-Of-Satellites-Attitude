@@ -65,15 +65,15 @@ Result: PASS
 
 常用工具含义：
 
-| 工具 | 用途 |
-|---|---|
+| 工具                     | 用途                            |
+| ---------------------- | ----------------------------- |
 | `evaluate_matlab_code` | 在已共享 MATLAB 会话中执行一段 MATLAB 命令 |
-| `run_matlab_file` | 执行一个 `.m` 脚本 |
-| `model_overview` | 查看 Simulink 模型层级结构 |
-| `model_read` | 读取模型块、连线和表达式 |
-| `model_check` | 检查未连接端口、悬空线和 Stateflow lint |
-| `model_query_params` | 查询模型或模块参数 |
-| `model_edit` | 修改 Simulink 模型结构或参数 |
+| `run_matlab_file`      | 执行一个 `.m` 脚本                  |
+| `model_overview`       | 查看 Simulink 模型层级结构            |
+| `model_read`           | 读取模型块、连线和表达式                  |
+| `model_check`          | 检查未连接端口、悬空线和 Stateflow lint   |
+| `model_query_params`   | 查询模型或模块参数                     |
+| `model_edit`           | 修改 Simulink 模型结构或参数           |
 
 ## 3. 本工程的验证命令
 
@@ -312,15 +312,18 @@ setupAgenticToolkit("update", Toolkit="simulink", Prompt=false)
 最稳的日常顺序是：
 
 1. 打开 MATLAB；
-2. MATLAB 中运行：
 
+2. MATLAB 中运行：
+   
    ```matlab
    addpath("C:\Users\peng\.matlab\agentic-toolkits\simulink")
    satk_initialize
    ```
 
 3. 打开或继续 Codex；
-4. 让 Codex 使用 MATLAB MCP / Simulink Agentic Toolkit；
-5. 如果 MCP 工具不可见，重启 Codex 会话；
-6. 如果 attach 失败，回 MATLAB 重新运行 `satk_initialize`。
 
+4. 让 Codex 使用 MATLAB MCP / Simulink Agentic Toolkit；
+
+5. 如果 MCP 工具不可见，重启 Codex 会话；
+
+6. 如果 attach 失败，回 MATLAB 重新运行 `satk_initialize`。

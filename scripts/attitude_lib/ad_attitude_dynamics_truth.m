@@ -40,6 +40,7 @@ end
 q_true = ad_quat_normalize(q);
 omega_true_b = omega;
 
+% 输出对地姿态欧拉角时，需要把惯性姿态转换回轨道系：C_o<-b = C_o<-i * C_i<-b。
 C_i_b = ad_quat_to_dcm(q_true);
 C_o_b = C_i_o.' * C_i_b;
 eul_true_ob_deg = rad2deg(ad_dcm_to_eul321(C_o_b));

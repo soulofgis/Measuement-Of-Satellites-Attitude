@@ -203,11 +203,13 @@ add_line(model, "Orbit_Truth/3", "Attitude_Dynamics_Truth/2", "autorouting", "on
 add_line(model, "Orbit_Truth/6", "Attitude_Dynamics_Truth/3", "autorouting", "on");
 add_line(model, "T_total_delay/1", "Attitude_Dynamics_Truth/4", "autorouting", "on");
 
+% 扰动力矩评估模块输入：轨道状态、真实姿态和太阳方向。
 add_line(model, "Orbit_Truth/1", "Disturbance_Torque_Eval/1", "autorouting", "on");
 add_line(model, "Orbit_Truth/2", "Disturbance_Torque_Eval/2", "autorouting", "on");
 add_line(model, "Attitude_Dynamics_Truth/1", "Disturbance_Torque_Eval/3", "autorouting", "on");
 add_line(model, "Orbit_Truth/5", "Disturbance_Torque_Eval/4", "autorouting", "on");
 
+% 各扰动力矩先乘开关，再进入合成力矩，方便单源或全关工况仿真。
 add_line(model, "Disturbance_Torque_Eval/1", "enable_T_gg/1", "autorouting", "on");
 add_line(model, "Disturbance_Torque_Eval/2", "enable_T_srp/1", "autorouting", "on");
 add_line(model, "Disturbance_Torque_Eval/3", "enable_T_aero/1", "autorouting", "on");
@@ -218,6 +220,7 @@ add_line(model, "enable_T_aero/1", "T_total_sum/3", "autorouting", "on");
 add_line(model, "enable_T_mag/1", "T_total_sum/4", "autorouting", "on");
 add_line(model, "T_total_sum/1", "T_total_delay/1", "autorouting", "on");
 
+% 记录各项力矩模长，用于后处理对比主导扰动源。
 connect_norm(model, "enable_T_gg/1", "norm_T_gg", "T_norms_mux/1");
 connect_norm(model, "enable_T_srp/1", "norm_T_srp", "T_norms_mux/2");
 connect_norm(model, "enable_T_aero/1", "norm_T_aero", "T_norms_mux/3");
@@ -253,6 +256,7 @@ add_line(model, "Attitude_Dynamics_Truth/2", "log_omega_true_b/1", "autorouting"
 add_line(model, "Error_State_KF/2", "log_P_diag/1", "autorouting", "on");
 add_line(model, "Error_State_KF/3", "log_mode_flags/1", "autorouting", "on");
 
+% 三轴力矩日志：后处理统计峰值、RMS 和合成力矩对比图均使用这些信号。
 add_line(model, "enable_T_gg/1", "log_T_gg_b_Nm/1", "autorouting", "on");
 add_line(model, "enable_T_srp/1", "log_T_srp_eq_b_Nm/1", "autorouting", "on");
 add_line(model, "enable_T_aero/1", "log_T_aero_b_Nm/1", "autorouting", "on");
